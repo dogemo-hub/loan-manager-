@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ระบบจัดการเงินกู้ — ง่าย รวดเร็ว รองรับมือถือ</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans Thai', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.2s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-24 md:pb-10">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="wallet" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-slate-900 leading-tight">จัดการเงินกู้</h1>
+          <p class="text-[11px] text-slate-500 leading-tight" id="todayDateLabel">วันนี้</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl" id="desktopNav">
+        <button type="button" data-tab="dashboard" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors">แดชบอร์ด</button>
+        <button type="button" data-tab="borrowers" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors">ลูกหนี้</button>
+        <button type="button" data-tab="add" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors">+ เพิ่มรายการ</button>
+        <button type="button" data-tab="alerts" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5">
+          แจ้งเตือน
+          <span id="desktopAlertBadge" class="hidden px-1.5 py-0.5 text-[11px] font-bold bg-rose-600 text-white rounded-full">0</span>
+        </button>
+      </nav>
+
+      <!-- Mobile Notification Bell -->
+      <button type="button" id="headerBellBtn" class="relative p-2 rounded-xl hover:bg-slate-100 active:bg-slate-200 transition-colors md:hidden" aria-label="การแจ้งเตือน">
+        <i data-lucide="bell" class="w-5 h-5 text-slate-700"></i>
+        <span id="headerAlertDot" class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-600 rounded-full ring-2 ring-white"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-4xl mx-auto px-4 pt-4 space-y-5">
+
+    <!-- VIEW: DASHBOARD -->
+    <section id="view-dashboard" class="space-y-4">
+      <!-- Auto Notification Banner -->
+      <div id="dashboardAlertBanner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-3.5 flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+          <i data-lucide="bell-ring" class="w-5 h-5"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-semibold text-amber-900" id="bannerTitle">มีรายการใกล้ครบกำหนด / เกินกำหนด</p>
+          <p class="text-xs text-amber-700 mt-0.5" id="bannerSubtitle"></p>
+        </div>
+        <button type="button" id="bannerViewAlertsBtn" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 active:scale-95 transition">
+          ดูแจ้งเตือน
+        </button>
+      </div>
+
+      <!-- Total Remaining Balance Hero Card -->
+      <div class="rounded-3xl bg-slate-900 text-white p-5 sm:p-6 shadow-lg relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-emerald-500/15 blur-xl pointer-events-none"></div>
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs sm:text-sm text-slate-300 font-medium flex items-center gap-1.5">
+              <i data-lucide="landmark" class="w-4 h-4 text-emerald-400"></i>
+              ยอดคงเหลือทั้งหมด (รวมดอกเบี้ยรอบปัจจุบัน)
+            </p>
+            <div class="mt-2 text-3xl sm:text-4xl font-bold tracking-tight tabular-nums text-white" id="heroTotalRemaining">฿0</div>
+          </div>
+          <button type="button" id="quickAddFromDashBtn" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-semibold text-xs sm:text-sm transition shadow">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            ปล่อยกู้ใหม่
+          </button>
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-slate-800 grid grid-cols-3 gap-3 text-center sm:text-left">
+          <div>
+            <p class="text-[11px] text-slate-400">ยอดปล่อยกู้รวม</p>
+            <p class="text-sm sm:text-base font-semibold tabular-nums mt-0.5" id="heroTotalPrincipal">฿0</p>
+          </div>
+          <div>
+            <p class="text-[11px] text-slate-400">ดอกเบี้ยสะสมรวม</p>
+            <p class="text-sm sm:text-base font-semibold tabular-nums text-emerald-400 mt-0.5" id="heroTotalInterest">฿0</p>
+          </div>
+          <div>
+            <p class="text-[11px] text-slate-400">เก็บเงินได้แล้ว</p>
+            <p class="text-sm sm:text-base font-semibold tabular-nums text-sky-400 mt-0.5" id="heroTotalCollected">฿0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Summary Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <button type="button" data-filter-jump="active" class="text-left bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-emerald-300 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-500 font-medium">ปกติ</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          </div>
+          <p class="text-2xl font-bold tabular-nums mt-1 text-slate-900" id="statActiveCount">0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">ยังไม่ถึงกำหนด</p>
+        </button>
+
+        <button type="button" data-filter-jump="due_soon" class="text-left bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-amber-300 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-500 font-medium">ใกล้ครบกำหนด</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          </div>
+          <p class="text-2xl font-bold tabular-nums mt-1 text-amber-600" id="statDueSoonCount">0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">ภายใน 1 วัน / วันนี้</p>
+        </button>
+
+        <button type="button" data-filter-jump="overdue" class="text-left bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-rose-300 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-500 font-medium">เกินกำหนด</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+          </div>
+          <p class="text-2xl font-bold tabular-nums mt-1 text-rose-600" id="statOverdueCount">0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">ต้องเร่งติดตาม</p>
+        </button>
+
+        <button type="button" data-filter-jump="paid" class="text-left bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-slate-300 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-500 font-medium">ปิดยอดแล้ว</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+          </div>
+          <p class="text-2xl font-bold tabular-nums mt-1 text-slate-600" id="statPaidCount">0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">ชำระครบถ้วน</p>
+        </button>
+      </div>
+
+      <!-- Urgent / Upcoming Due Section -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="clock" class="w-4 h-4 text-amber-600"></i>
+            รายการที่ต้องติดตามเร็วๆ นี้
+          </h2>
+          <button type="button" id="dashSeeAllBorrowersBtn" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">ดูทั้งหมด</button>
+        </div>
+        <div id="dashUrgentList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: BORROWERS -->
+    <section id="view-borrowers" class="hidden space-y-4">
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="searchInput" placeholder="ค้นหาชื่อลูกหนี้ หรือเบอร์โทร..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <button type="button" id="borrowersAddBtn" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          เพิ่มลูกหนี้
+        </button>
+      </div>
+
+      <!-- Status Filter Pills -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="statusFilterBar">
+        <button type="button" data-filter="all" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">ทั้งหมด</button>
+        <button type="button" data-filter="due_soon" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">ใกล้ครบกำหนด</button>
+        <button type="button" data-filter="overdue" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">เกินกำหนด</button>
+        <button type="button" data-filter="active" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">ปกติ</button>
+        <button type="button" data-filter="paid" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">ปิดยอดแล้ว</button>
+      </div>
+
+      <!-- Borrowers List -->
+      <div id="borrowersList" class="space-y-3"></div>
+    </section>
+
+    <!-- VIEW: ADD LOAN -->
+    <section id="view-add" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">บันทึกรายการกู้ใหม่</h2>
+            <p class="text-xs text-slate-500">คำนวณดอกเบี้ย 20% และวันครบกำหนดอัตโนมัติ (ปรับแต่งได้)</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">ดอกเบี้ย 20%</span>
+        </div>
+
+        <form id="addLoanForm" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5" for="inputName">ชื่อลูกหนี้ <span class="text-rose-500">*</span></label>
+              <input type="text" id="inputName" required placeholder="เช่น คุณสมชาย ใจดี" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5" for="inputPhone">เบอร์โทรศัพท์ (ถ้ามี)</label>
+              <input type="tel" id="inputPhone" placeholder="เช่น 081-234-5678" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5" for="inputPrincipal">ยอดเงินต้น (บาท) <span class="text-rose-500">*</span></label>
+            <input type="number" id="inputPrincipal" min="100" step="100" required value="5000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <div class="flex flex-wrap gap-2 mt-2">
+              <button type="button" data-amount="1000" class="amount-chip px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">1,000</button>
+              <button type="button" data-amount="3000" class="amount-chip px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">3,000</button>
+              <button type="button" data-amount="5000" class="amount-chip px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">5,000</button>
+              <button type="button" data-amount="10000" class="amount-chip px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">10,000</button>
+              <button type="button" data-amount="20000" class="amount-chip px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">20,000</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">ระยะเวลาเงินกู้ <span class="text-rose-500">*</span></label>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-term="7" class="term-btn py-2.5 rounded-xl border text-sm font-semibold transition">7 วัน</button>
+                <button type="button" data-term="14" class="term-btn py-2.5 rounded-xl border text-sm font-semibold transition">14 วัน</button>
+                <button type="button" data-term="custom" class="term-btn py-2.5 rounded-xl border text-sm font-semibold transition">กำหนดเอง</button>
+              </div>
+              <div id="customTermWrap" class="hidden mt-2 flex items-center gap-2">
+                <input type="number" id="inputCustomTerm" min="1" max="365" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <span class="text-xs text-slate-500 shrink-0">วัน</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5" for="inputRate">อัตราดอกเบี้ย (%)</label>
+              <div class="flex items-center gap-2">
+                <input type="number" id="inputRate" min="0" max="100" step="1" value="20" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <button type="button" id="resetRate20Btn" class="shrink-0 px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100">20%</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5" for="inputStartDate">วันที่ปล่อยกู้</label>
+              <input type="date" id="inputStartDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5" for="inputNote">หมายเหตุ</label>
+              <input type="text" id="inputNote" placeholder="เช่น โอนเข้าบัญชี, นัดจ่ายรายงวด" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <!-- Live Calculation Preview -->
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
+            <p class="text-xs font-bold text-slate-700 uppercase tracking-wide">สรุปยอดคำนวณอัตโนมัติ</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+              <div>
+                <p class="text-[11px] text-slate-500">เงินต้น</p>
+                <p class="font-semibold tabular-nums text-slate-900" id="previewPrincipal">฿5,000</p>
+              </div>
+              <div>
+                <p class="text-[11px] text-slate-500">ดอกเบี้ย (<span id="previewRateLabel">20</span>%)</p>
+                <p class="font-semibold tabular-nums text-emerald-600" id="previewInterest">฿1,000</p>
+              </div>
+              <div>
+                <p class="text-[11px] text-slate-500">ยอดรวมต้องชำระ</p>
+                <p class="font-bold tabular-nums text-slate-900 text-base" id="previewTotal">฿6,000</p>
+              </div>
+              <div>
+                <p class="text-[11px] text-slate-500">วันครบกำหนด</p>
+                <p class="font-semibold text-slate-900" id="previewDueDate">-</p>
+              </div>
+            </div>
+            <p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center gap-2">
+              <i data-lucide="bell" class="w-4 h-4 shrink-0"></i>
+              <span>ระบบจะแจ้งเตือนอัตโนมัติในวันที่ <strong id="previewAlertDate">-</strong> (ล่วงหน้าอย่างน้อย <span id="previewLeadDays">1</span> วัน)</span>
+            </p>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            บันทึกรายการเงินกู้
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- VIEW: ALERTS & SETTINGS -->
+    <section id="view-alerts" class="hidden space-y-4">
+      <!-- Notification Settings -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">ตั้งค่าการแจ้งเตือนอัตโนมัติ</h2>
+            <p class="text-xs text-slate-500">แจ้งเตือนล่วงหน้าก่อนถึงวันครบกำหนด</p>
+          </div>
+          <button type="button" id="enableBrowserNotifBtn" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition">
+            ทดสอบแจ้งเตือน
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs text-slate-600 font-medium">แจ้งเตือนล่วงหน้าอย่างน้อย:</span>
+          <button type="button" data-lead="1" class="lead-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition">1 วัน (แนะนำ)</button>
+          <button type="button" data-lead="2" class="lead-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition">2 วัน</button>
+          <button type="button" data-lead="3" class="lead-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition">3 วัน</button>
+        </div>
+      </div>
+
+      <!-- Active Alerts List -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="bell-ring" class="w-4 h-4 text-rose-600"></i>
+            รายการแจ้งเตือนตอนนี้
+          </h3>
+          <span class="text-xs text-slate-500" id="alertsCountText">0 รายการ</span>
+        </div>
+        <div id="alertsList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Backup & Data Management -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-sm font-bold text-slate-900">สำรองและจัดการข้อมูล</p>
+            <p class="text-xs text-slate-500" id="storageStatusText">กำลังตรวจสอบระบบบันทึกข้อมูล...</p>
+          </div>
+          <span id="storageStatusBadge" class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">กำลังตรวจ</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="exportDataBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            ส่งออกไฟล์สำรอง (JSON)
+          </button>
+          <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-200 transition cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            นำเข้าไฟล์สำรอง
+            <input type="file" id="importDataInput" accept="application/json,.json" class="hidden" />
+          </label>
+          <button type="button" id="clearAllDataBtn" class="px-3.5 py-2 rounded-xl border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition ml-auto">
+            ล้างข้อมูลทั้งหมด
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around">
+    <button type="button" data-tab="dashboard" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <span>แดชบอร์ด</span>
+    </button>
+    <button type="button" data-tab="borrowers" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium">
+      <i data-lucide="users" class="w-5 h-5"></i>
+      <span>ลูกหนี้</span>
+    </button>
+    <button type="button" data-tab="add" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium">
+      <i data-lucide="plus-circle" class="w-5 h-5"></i>
+      <span>เพิ่มกู้</span>
+    </button>
+    <button type="button" data-tab="alerts" class="mobile-nav-btn relative flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium">
+      <i data-lucide="bell" class="w-5 h-5"></i>
+      <span>แจ้งเตือน</span>
+      <span id="mobileAlertBadge" class="hidden absolute top-0.5 right-2 px-1.5 min-w-[18px] h-[18px] flex items-center justify-center text-[10px] font-bold bg-rose-600 text-white rounded-full">0</span>
+    </button>
+  </nav>
+
+  <!-- Flexible Action Modal (Pay / Renew Interest / Edit) -->
+  <div id="actionModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 space-y-4 animate-slide-up shadow-xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900" id="modalBorrowerName">จัดการรายการลูกหนี้</h3>
+          <p class="text-xs text-slate-500" id="modalSubInfo">-</p>
+        </div>
+        <button type="button" id="closeModalBtn" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Summary Strip -->
+      <div class="rounded-2xl bg-slate-50 border border-slate-100 p-3 grid grid-cols-3 gap-2 text-center">
+        <div>
+          <p class="text-[11px] text-slate-500">เงินต้น</p>
+          <p class="text-sm font-bold tabular-nums text-slate-900" id="modalPrincipalAmount">฿0</p>
+        </div>
+        <div>
+          <p class="text-[11px] text-slate-500">ดอกเบี้ยรอบนี้</p>
+          <p class="text-sm font-bold tabular-nums text-emerald-600" id="modalInterestAmount">฿0</p>
+        </div>
+        <div>
+          <p class="text-[11px] text-slate-500">คงเหลือรอบนี้</p>
+          <p class="text-sm font-bold tabular-nums text-rose-600" id="modalRemainingAmount">฿0</p>
+        </div>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
+        <button type="button" data-modal-tab="pay" class="modal-tab-btn py-2 rounded-lg text-xs font-semibold transition">รับชำระ / ปิดยอด</button>
+        <button type="button" data-modal-tab="renew" class="modal-tab-btn py-2 rounded-lg text-xs font-semibold transition">ต่อดอก (รอบใหม่)</button>
+        <button type="button" data-modal-tab="edit" class="modal-tab-btn py-2 rounded-lg text-xs font-semibold transition">แก้ไขสัญญา</button>
+      </div>
+
+      <!-- TAB 1: PAY / STATUS -->
+      <div id="modalPanel-pay" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5" for="modalPayAmount">จำนวนเงินที่รับชำระเพิ่ม (บาท)</label>
+          <div class="flex gap-2">
+            <input type="number" id="modalPayAmount" min="0" step="100" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button type="button" id="modalPayFullBtn" class="px-3.5 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 shrink-0">
+              ปิดยอดทั้งหมด
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">ยอดรวมรอบนี้: <span id="modalTotalAmount" class="font-semibold text-slate-600">฿0</span></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5" for="modalManualStatus">สถานะลูกหนี้</label>
+          <select id="modalManualStatus" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="auto">อัตโนมัติ (คำนวณตามวันครบกำหนด)</option>
+            <option value="active">ปกติ</option>
+            <option value="due_soon">ใกล้ครบกำหนด</option>
+            <option value="overdue">เกินกำหนด</option>
+            <option value="paid">ปิดยอดแล้ว</option>
+          </select>
+        </div>
+
+        <!-- History Log -->
+        <div id="modalHistoryWrap" class="space-y-1.5 pt-1">
+          <p class="text-xs font-semibold text-slate-700">ประวัติการชำระ / ต่อดอก</p>
+          <div id="modalHistoryList" class="max-h-32 overflow-y-auto space-y-1.5 text-xs"></div>
+        </div>
+
+        <button type="button" id="modalSavePayBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">
+          บันทึกการรับชำระ / สถานะ
+        </button>
+      </div>
+
+      <!-- TAB 2: RENEW (จ่ายเฉพาะดอกเบี้ย & นับรอบใหม่) -->
+      <div id="modalPanel-renew" class="hidden space-y-3.5">
+        <div class="rounded-2xl bg-indigo-50 border border-indigo-200 p-3 text-xs text-indigo-900 space-y-1">
+          <p class="font-bold flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-indigo-600"></i>
+            โหมดต่อดอก (จ่ายเฉพาะดอกเบี้ย)
+          </p>
+          <p class="text-indigo-700 leading-relaxed">ระบบจะบันทึกยอดดอกเบี้ยที่รับแล้วเข้ายอดเก็บเงิน จากนั้น<strong>รีเซ็ตยอดค้างชำระรอบใหม่</strong> (เงินต้นเดิม + ดอกเบี้ยรอบใหม่) และเลื่อนวันครบกำหนดให้อัตโนมัติ</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5" for="renewInterestPaid">ดอกเบี้ยที่รับรอบนี้ (บาท)</label>
+            <input type="number" id="renewInterestPaid" min="0" step="50" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5" for="renewStartDate">วันเริ่มนับรอบใหม่</label>
+            <input type="date" id="renewStartDate" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">ระยะเวลารอบใหม่</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-renew-term="7" class="renew-term-btn py-2 rounded-xl border text-xs font-semibold transition">7 วัน</button>
+            <button type="button" data-renew-term="14" class="renew-term-btn py-2 rounded-xl border text-xs font-semibold transition">14 วัน</button>
+            <button type="button" data-renew-term="custom" class="renew-term-btn py-2 rounded-xl border text-xs font-semibold transition">กำหนดเอง</button>
+          </div>
+          <div id="renewCustomTermWrap" class="hidden mt-2 flex items-center gap-2">
+            <input type="number" id="renewCustomTerm" min="1" max="365" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <span class="text-xs text-slate-500 shrink-0">วัน</span>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs space-y-1">
+          <div class="flex justify-between">
+            <span class="text-slate-500">วันครบกำหนดรอบใหม่</span>
+            <span class="font-bold text-slate-900" id="renewPreviewDueDate">-</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">ยอดคงเหลือรอบใหม่ (ต้น + ดอกใหม่)</span>
+            <span class="font-bold tabular-nums text-indigo-700" id="renewPreviewNewTotal">฿0</span>
+          </div>
+        </div>
+
+        <button type="button" id="modalConfirmRenewBtn" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition flex items-center justify-center gap-1.5">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          ยืนยันต่อดอกและเริ่มนับรอบใหม่
+        </button>
+      </div>
+
+      <!-- TAB 3: EDIT LOAN -->
+      <div id="modalPanel-edit" class="hidden space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" for="editName">ชื่อลูกหนี้</label>
+            <input type="text" id="editName" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" for="editPhone">เบอร์โทร</label>
+            <input type="tel" id="editPhone" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" for="editPrincipal">เงินต้น (฿)</label>
+            <input type="number" id="editPrincipal" min="0" step="100" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" for="editRate">ดอกเบี้ย (%)</label>
+            <input type="number" id="editRate" min="0" max="100" step="1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" for="editTermDays">จำนวนวัน</label>
+            <input type="number" id="editTermDays" min="1" max="365" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" for="editStartDate">วันเริ่มสัญญา</label>
+            <input type="date" id="editStartDate" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" for="editDueDate">วันครบกำหนด</label>
+            <input type="date" id="editDueDate" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1" for="editNote">หมายเหตุ</label>
+          <input type="text" id="editNote" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="modalDeleteBtn" class="px-4 py-2.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition">
+            ลบรายการ
+          </button>
+          <button type="button" id="modalSaveEditBtn" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition">
+            บันทึกการแก้ไขสัญญา
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Clear Data Modal -->
+  <div id="confirmClearModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 animate-slide-up shadow-xl">
+      <div class="space-y-1.5">
+        <h3 class="text-base font-bold text-slate-900">ยืนยันการล้างข้อมูลทั้งหมด?</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">รายการลูกหนี้และประวัติการชำระทั้งหมดในเครื่องนี้จะถูกลบออกและไม่สามารถกู้คืนได้ (แนะนำให้ส่งออกไฟล์สำรองก่อน)</p>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" id="cancelClearBtn" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition">ยกเลิก</button>
+        <button type="button" id="confirmClearBtn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">ยืนยันล้างข้อมูล</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg flex items-center gap-2 max-w-[90vw]">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toastMsg">บันทึกสำเร็จ</span>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'thai_loan_manager_prod_v1';
+      const SETTINGS_KEY = 'thai_loan_manager_settings_v1';
+
+      // Date helpers (local YYYY-MM-DD)
+      function toYMD(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function addDaysYMD(ymd, days) {
+        const [y, m, d] = ymd.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        dt.setDate(dt.getDate() + days);
+        return toYMD(dt);
+      }
+
+      function diffDaysYMD(fromYmd, toYmd) {
+        const [y1, m1, d1] = fromYmd.split('-').map(Number);
+        const [y2, m2, d2] = toYmd.split('-').map(Number);
+        const dt1 = new Date(y1, m1 - 1, d1);
+        const dt2 = new Date(y2, m2 - 1, d2);
+        return Math.round((dt2 - dt1) / (1000 * 60 * 60 * 24));
+      }
+
+      function formatThaiDate(ymd) {
+        if (!ymd) return '-';
+        const [y, m, d] = ymd.split('-').map(Number);
+        const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+        return `${d} ${months[m - 1]} ${y + 543}`;
+      }
+
+      function formatTHB(num) {
+        return '฿' + Math.round(Number(num) || 0).toLocaleString('th-TH');
+      }
+
+      const TODAY = toYMD(new Date());
+
+      function createDefaultLoans() {
+        return [];
+      }
+
+      // Normalize older saved loans
+      function normalizeLoan(l) {
+        return {
+          totalInterestPaid: 0,
+          renewCount: 0,
+          history: [],
+          manualStatus: 'auto',
+          ...l,
+          history: Array.isArray(l.history) ? l.history : []
+        };
+      }
+
+      // State
+      let loans = [];
+      let settings = { leadDays: 1 };
+      let currentTab = 'dashboard';
+      let currentFilter = 'all';
+      let searchQuery = '';
+      let selectedTermMode = '7'; // '7' | '14' | 'custom'
+      let renewTermMode = '7'; // '7' | '14' | 'custom'
+      let activeModalLoanId = null;
+      let activeModalTab = 'pay';
+
+      const WINDOW_NAME_PREFIX = 'LOAN_MGR_V1::';
+      const IDB_NAME = 'ThaiLoanManagerDB';
+      const IDB_STORE = 'kv';
+      let isPermanentStorageAvailable = false;
+
+      function testLocalStorage() {
+        try {
+          const k = '__loan_test__';
+          localStorage.setItem(k, '1');
+          const ok = localStorage.getItem(k) === '1';
+          localStorage.removeItem(k);
+          return ok;
+        } catch {
+          return false;
+        }
+      }
+
+      function openIDB() {
+        return new Promise((resolve, reject) => {
+          if (!('indexedDB' in window)) return reject(new Error('no idb'));
+          try {
+            const req = indexedDB.open(IDB_NAME, 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(IDB_STORE)) {
+                db.createObjectStore(IDB_STORE);
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      function idbWrite(payload) {
+        openIDB().then(db => {
+          try {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).put(payload, STORAGE_KEY);
+          } catch {}
+        }).catch(() => {});
+      }
+
+      function idbRead() {
+        return openIDB().then(db => new Promise(resolve => {
+          try {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(STORAGE_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch {
+            resolve(null);
+          }
+        })).catch(() => null);
+      }
+
+      function readPayloadFromSyncStores() {
+        // 1. localStorage
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          const savedSettings = localStorage.getItem(SETTINGS_KEY);
+          if (saved) {
+            return {
+              loans: JSON.parse(saved),
+              settings: savedSettings ? JSON.parse(savedSettings) : null
+            };
+          }
+        } catch {}
+
+        // 2. sessionStorage
+        try {
+          const saved = sessionStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            return JSON.parse(saved);
+          }
+        } catch {}
+
+        // 3. window.name (survives Safari refresh even when localStorage is restricted)
+        try {
+          if (typeof window.name === 'string' && window.name.startsWith(WINDOW_NAME_PREFIX)) {
+            return JSON.parse(window.name.slice(WINDOW_NAME_PREFIX.length));
+          }
+        } catch {}
+
+        return null;
+      }
+
+      function updateStorageStatusUI() {
+        const badge = document.getElementById('storageStatusBadge');
+        const text = document.getElementById('storageStatusText');
+        if (!badge || !text) return;
+        if (isPermanentStorageAvailable) {
+          badge.textContent = 'บันทึกอัตโนมัติพร้อมใช้';
+          badge.className = 'shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          text.textContent = 'ข้อมูลถูกบันทึกอัตโนมัติในเบราว์เซอร์นี้ สามารถส่งออกเป็นไฟล์ JSON เพื่อสำรองหรือย้ายเครื่องได้';
+        } else {
+          badge.textContent = 'โหมดชั่วคราว';
+          badge.className = 'shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+          text.textContent = 'เบราว์เซอร์จำกัดการบันทึกถาวร (เช่น เปิดในโหมดพรีวิวหรือโหมดส่วนตัว) แนะนำกด "ส่งออกไฟล์สำรอง" เก็บไว้ก่อนปิดหน้าเว็บ';
+        }
+      }
+
+      function loadState() {
+        isPermanentStorageAvailable = testLocalStorage();
+        const payload = readPayloadFromSyncStores();
+        if (payload && Array.isArray(payload.loans)) {
+          loans = payload.loans.map(normalizeLoan);
+        } else {
+          loans = createDefaultLoans();
+        }
+        if (payload && payload.settings && typeof payload.settings.leadDays === 'number') {
+          settings.leadDays = payload.settings.leadDays;
+        }
+        updateStorageStatusUI();
+
+        // Async fallback hydration from IndexedDB (helps on Safari when localStorage was cleared)
+        if (loans.length === 0) {
+          idbRead().then(idbData => {
+            if (idbData && Array.isArray(idbData.loans) && idbData.loans.length > 0 && loans.length === 0) {
+              loans = idbData.loans.map(normalizeLoan);
+              if (idbData.settings && typeof idbData.settings.leadDays === 'number') {
+                settings.leadDays = idbData.settings.leadDays;
+              }
+              updateAddPreview();
+              renderAll();
+            }
+          });
+        }
+      }
+
+      function saveState() {
+        const bundle = { loans, settings };
+        const bundleStr = JSON.stringify(bundle);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(loans));
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        } catch {}
+        try {
+          sessionStorage.setItem(STORAGE_KEY, bundleStr);
+        } catch {}
+        try {
+          window.name = WINDOW_NAME_PREFIX + bundleStr;
+        } catch {}
+        idbWrite(bundle);
+      }
+
+      // Ensure state is flushed on Safari iOS refresh / tab switch
+      window.addEventListener('pagehide', saveState);
+      window.addEventListener('beforeunload', saveState);
+
+      function getSelectedAddTermDays() {
+        if (selectedTermMode === 'custom') {
+          return Math.max(1, Number(document.getElementById('inputCustomTerm').value) || 7);
+        }
+        return Number(selectedTermMode) || 7;
+      }
+
+      function getSelectedRenewTermDays() {
+        if (renewTermMode === 'custom') {
+          return Math.max(1, Number(document.getElementById('renewCustomTerm').value) || 7);
+        }
+        return Number(renewTermMode) || 7;
+      }
+
+      function computeLoan(loan) {
+        const interest = Math.round(loan.principal * (loan.interestRate / 100));
+        const total = loan.principal + interest;
+        const paid = Math.min(total, Math.max(0, Number(loan.paidAmount) || 0));
+        const remaining = Math.max(0, total - paid);
+        const daysLeft = diffDaysYMD(TODAY, loan.dueDate);
+        const totalInterestPaid = Number(loan.totalInterestPaid) || 0;
+        const renewCount = Number(loan.renewCount) || 0;
+
+        let status = 'active';
+        if (loan.manualStatus && loan.manualStatus !== 'auto') {
+          status = loan.manualStatus;
+        } else {
+          if (remaining <= 0) {
+            status = 'paid';
+          } else if (daysLeft < 0) {
+            status = 'overdue';
+          } else if (daysLeft <= settings.leadDays) {
+            status = 'due_soon';
+          } else {
+            status = 'active';
+          }
+        }
+
+        return { ...loan, interest, total, paid, remaining, daysLeft, status, totalInterestPaid, renewCount };
+      }
+
+      function getStatusMeta(status, daysLeft) {
+        switch (status) {
+          case 'paid':
+            return {
+              label: 'ปิดยอดแล้ว',
+              badge: 'bg-slate-100 text-slate-600 border-slate-200',
+              timeText: 'ชำระครบแล้ว'
+            };
+          case 'overdue':
+            return {
+              label: 'เกินกำหนด',
+              badge: 'bg-rose-50 text-rose-700 border-rose-200',
+              timeText: `เลยกำหนด ${Math.abs(daysLeft)} วัน`
+            };
+          case 'due_soon':
+            return {
+              label: 'ใกล้ครบกำหนด',
+              badge: 'bg-amber-50 text-amber-700 border-amber-200',
+              timeText: daysLeft === 0 ? 'ครบกำหนดวันนี้!' : `อีก ${daysLeft} วันครบกำหนด`
+            };
+          default:
+            return {
+              label: 'ปกติ',
+              badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+              timeText: `เหลือ ${daysLeft} วัน`
+            };
+        }
+      }
+
+      // Toast
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastMsg').textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+      }
+
+      // Copy reminder message
+      function copyReminder(loanId) {
+        const raw = loans.find(l => l.id === loanId);
+        if (!raw) return;
+        const c = computeLoan(raw);
+        const dueLabel = formatThaiDate(c.dueDate);
+        const msg = c.daysLeft < 0
+          ? `แจ้งเตือนยอดเงินกู้ คุณ${c.name}: ยอดคงเหลือ ${formatTHB(c.remaining)} (หรือต่อดอก ${formatTHB(c.interest)}) เลยกำหนดวันที่ ${dueLabel} แล้ว ${Math.abs(c.daysLeft)} วัน รบกวนตรวจสอบด้วยนะครับ/คะ`
+          : `แจ้งเตือนล่วงหน้า คุณ${c.name}: ยอดเงินกู้คงเหลือ ${formatTHB(c.remaining)} (ต่อดอก ${formatTHB(c.interest)}) จะครบกำหนดชำระในวันที่ ${dueLabel} (${c.daysLeft === 0 ? 'วันนี้' : `อีก ${c.daysLeft} วัน`}) ขอบคุณครับ/ค่ะ`;
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(msg).then(() => showToast('คัดลอกข้อความแจ้งเตือนแล้ว')).catch(() => fallbackCopy(msg));
+        } else {
+          fallbackCopy(msg);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('คัดลอกข้อความแจ้งเตือนแล้ว');
+        } catch {
+          showToast('ไม่สามารถคัดลอกอัตโนมัติได้');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // Switch Main Tab
+      function switchTab(tab) {
+        currentTab = tab;
+        ['dashboard', 'borrowers', 'add', 'alerts'].forEach(t => {
+          document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        });
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.tab === tab;
+          btn.className = active
+            ? 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-white text-slate-900 shadow-xs transition-colors flex items-center gap-1.5'
+            : 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors flex items-center gap-1.5';
+        });
+
+        document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+          const active = btn.dataset.tab === tab;
+          btn.className = active
+            ? 'mobile-nav-btn relative flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-bold text-emerald-600'
+            : 'mobile-nav-btn relative flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium text-slate-500';
+        });
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // Modal Tab Switch
+      function switchModalTab(tab) {
+        activeModalTab = tab;
+        ['pay', 'renew', 'edit'].forEach(t => {
+          document.getElementById(`modalPanel-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.modal-tab-btn').forEach(btn => {
+          const active = btn.dataset.modalTab === tab;
+          btn.className = active
+            ? 'modal-tab-btn py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition'
+            : 'modal-tab-btn py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition';
+        });
+      }
+
+      function updateRenewPreview() {
+        const raw = loans.find(l => l.id === activeModalLoanId);
+        if (!raw) return;
+        const c = computeLoan(raw);
+        const startDate = document.getElementById('renewStartDate').value || TODAY;
+        const days = getSelectedRenewTermDays();
+        const newDue = addDaysYMD(startDate, days);
+        const newTotal = raw.principal + c.interest;
+
+        document.getElementById('renewPreviewDueDate').textContent = formatThaiDate(newDue);
+        document.getElementById('renewPreviewNewTotal').textContent = formatTHB(newTotal);
+        document.getElementById('renewCustomTermWrap').classList.toggle('hidden', renewTermMode !== 'custom');
+
+        document.querySelectorAll('.renew-term-btn').forEach(btn => {
+          const active = btn.dataset.renewTerm === renewTermMode;
+          btn.className = active
+            ? 'renew-term-btn py-2 rounded-xl border text-xs font-bold bg-indigo-600 text-white border-indigo-600 transition'
+            : 'renew-term-btn py-2 rounded-xl border text-xs font-semibold bg-white text-slate-700 border-slate-200 hover:bg-slate-50 transition';
+        });
+      }
+
+      // Modal Open/Close
+      function openLoanModal(loanId, initialTab = 'pay') {
+        const raw = loans.find(l => l.id === loanId);
+        if (!raw) return;
+        const c = computeLoan(raw);
+        activeModalLoanId = loanId;
+
+        document.getElementById('modalBorrowerName').textContent = c.name;
+        document.getElementById('modalSubInfo').textContent = `สัญญา ${c.termDays} วัน (${c.interestRate}%) • ครบกำหนด ${formatThaiDate(c.dueDate)}${c.renewCount > 0 ? ` • ต่อดอกแล้ว ${c.renewCount} ครั้ง` : ''}`;
+        document.getElementById('modalPrincipalAmount').textContent = formatTHB(c.principal);
+        document.getElementById('modalInterestAmount').textContent = formatTHB(c.interest);
+        document.getElementById('modalRemainingAmount').textContent = formatTHB(c.remaining);
+        document.getElementById('modalTotalAmount').textContent = formatTHB(c.total);
+
+        // Pay tab defaults
+        document.getElementById('modalPayAmount').value = 0;
+        document.getElementById('modalManualStatus').value = raw.manualStatus || 'auto';
+
+        // History list
+        const histContainer = document.getElementById('modalHistoryList');
+        if (!c.history || c.history.length === 0) {
+          histContainer.innerHTML = `<p class="text-slate-400 py-2">ยังไม่มีประวัติการชำระหรือต่อดอก</p>`;
+        } else {
+          histContainer.innerHTML = [...c.history].reverse().map(h => {
+            const isRenew = h.type === 'renew';
+            return `
+              <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-100">
+                <div class="min-w-0">
+                  <span class="font-semibold ${isRenew ? 'text-indigo-700' : 'text-emerald-700'}">${isRenew ? 'ต่อดอก' : 'รับชำระ'}</span>
+                  <span class="text-slate-500 ml-1">${formatThaiDate(h.date)}</span>
+                  ${h.note ? `<span class="text-slate-400 ml-1">(${escapeHtml(h.note)})</span>` : ''}
+                </div>
+                <span class="font-bold tabular-nums text-slate-800 shrink-0">+${formatTHB(h.amount)}</span>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Renew tab defaults
+        document.getElementById('renewInterestPaid').value = c.interest;
+        document.getElementById('renewStartDate').value = TODAY;
+        if (c.termDays === 7 || c.termDays === 14) {
+          renewTermMode = String(c.termDays);
+        } else {
+          renewTermMode = 'custom';
+          document.getElementById('renewCustomTerm').value = c.termDays;
+        }
+        updateRenewPreview();
+
+        // Edit tab defaults
+        document.getElementById('editName').value = raw.name || '';
+        document.getElementById('editPhone').value = raw.phone || '';
+        document.getElementById('editPrincipal').value = raw.principal || 0;
+        document.getElementById('editRate').value = raw.interestRate ?? 20;
+        document.getElementById('editTermDays').value = raw.termDays || 7;
+        document.getElementById('editStartDate').value = raw.startDate || TODAY;
+        document.getElementById('editDueDate').value = raw.dueDate || TODAY;
+        document.getElementById('editNote').value = raw.note || '';
+
+        switchModalTab(initialTab);
+        document.getElementById('actionModal').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeLoanModal() {
+        activeModalLoanId = null;
+        document.getElementById('actionModal').classList.add('hidden');
+      }
+
+      // Render Functions
+      function renderAll() {
+        const computed = loans.map(computeLoan);
+
+        // Totals
+        const totalRemaining = computed.reduce((s, l) => s + (l.status === 'paid' ? 0 : l.remaining), 0);
+        const totalPrincipal = computed.reduce((s, l) => s + l.principal, 0);
+        const totalInterest = computed.reduce((s, l) => s + l.interest + l.totalInterestPaid, 0);
+        const totalCollected = computed.reduce((s, l) => s + l.paid + l.totalInterestPaid, 0);
+
+        document.getElementById('heroTotalRemaining').textContent = formatTHB(totalRemaining);
+        document.getElementById('heroTotalPrincipal').textContent = formatTHB(totalPrincipal);
+        document.getElementById('heroTotalInterest').textContent = formatTHB(totalInterest);
+        document.getElementById('heroTotalCollected').textContent = formatTHB(totalCollected);
+
+        // Counts
+        const activeCount = computed.filter(l => l.status === 'active').length;
+        const dueSoonCount = computed.filter(l => l.status === 'due_soon').length;
+        const overdueCount = computed.filter(l => l.status === 'overdue').length;
+        const paidCount = computed.filter(l => l.status === 'paid').length;
+
+        document.getElementById('statActiveCount').textContent = activeCount;
+        document.getElementById('statDueSoonCount').textContent = dueSoonCount;
+        document.getElementById('statOverdueCount').textContent = overdueCount;
+        document.getElementById('statPaidCount').textContent = paidCount;
+
+        // Alerts
+        const alertItems = computed
+          .filter(l => l.status === 'due_soon' || l.status === 'overdue')
+          .sort((a, b) => a.daysLeft - b.daysLeft);
+
+        const alertCount = alertItems.length;
+        const desktopBadge = document.getElementById('desktopAlertBadge');
+        const mobileBadge = document.getElementById('mobileAlertBadge');
+        const headerDot = document.getElementById('headerAlertDot');
+
+        if (alertCount > 0) {
+          desktopBadge.textContent = alertCount;
+          desktopBadge.classList.remove('hidden');
+          mobileBadge.textContent = alertCount;
+          mobileBadge.classList.remove('hidden');
+          headerDot.classList.remove('hidden');
+        } else {
+          desktopBadge.classList.add('hidden');
+          mobileBadge.classList.add('hidden');
+          headerDot.classList.add('hidden');
+        }
+
+        // Dashboard Banner
+        const banner = document.getElementById('dashboardAlertBanner');
+        if (alertCount > 0) {
+          banner.classList.remove('hidden');
+          document.getElementById('bannerTitle').textContent = `แจ้งเตือนอัตโนมัติ: มี ${alertCount} รายการต้องติดตาม`;
+          document.getElementById('bannerSubtitle').textContent = `เกินกำหนด ${overdueCount} รายการ • ใกล้ครบกำหนด (≤ ${settings.leadDays} วัน) ${dueSoonCount} รายการ`;
+        } else {
+          banner.classList.add('hidden');
+        }
+
+        // Dashboard Urgent List
+        const urgentContainer = document.getElementById('dashUrgentList');
+        const urgentList = alertItems.length > 0 ? alertItems.slice(0, 4) : computed.filter(l => l.status !== 'paid').slice(0, 3);
+        if (urgentList.length === 0) {
+          urgentContainer.innerHTML = `
+            <div class="text-center py-6 space-y-2.5">
+              <p class="text-xs text-slate-400">ยังไม่มีรายการเงินกู้ที่ต้องติดตาม</p>
+              <button type="button" data-jump-add="1" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 transition">
+                + เพิ่มรายการปล่อยกู้แรก
+              </button>
+            </div>
+          `;
+        } else {
+          urgentContainer.innerHTML = urgentList.map(l => {
+            const meta = getStatusMeta(l.status, l.daysLeft);
+            return `
+              <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(l.name)}</span>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full border ${meta.badge}">${meta.label}</span>
+                    ${l.renewCount > 0 ? `<span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">ต่อดอก ${l.renewCount}</span>` : ''}
+                  </div>
+                  <p class="text-xs text-slate-500 mt-0.5">${meta.timeText} • ครบกำหนด ${formatThaiDate(l.dueDate)}</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <p class="text-sm font-bold tabular-nums text-slate-900">${formatTHB(l.remaining)}</p>
+                  <div class="flex items-center justify-end gap-2 mt-0.5">
+                    <button type="button" data-open-renew="${l.id}" class="text-[11px] font-semibold text-indigo-600 hover:underline">ต่อดอก</button>
+                    <button type="button" data-open-modal="${l.id}" class="text-[11px] font-semibold text-emerald-600 hover:underline">รับเงิน</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Filter Pills
+        document.querySelectorAll('.filter-pill').forEach(pill => {
+          const active = pill.dataset.filter === currentFilter;
+          pill.className = active
+            ? 'filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border bg-slate-900 text-white border-slate-900 transition'
+            : 'filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border bg-white text-slate-600 border-slate-200 hover:bg-slate-100 transition';
+        });
+
+        // Borrowers List
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = computed
+          .filter(l => currentFilter === 'all' || l.status === currentFilter)
+          .filter(l => !q || l.name.toLowerCase().includes(q) || (l.phone && l.phone.toLowerCase().includes(q)))
+          .sort((a, b) => {
+            const order = { overdue: 0, due_soon: 1, active: 2, paid: 3 };
+            return order[a.status] - order[b.status] || a.daysLeft - b.daysLeft;
+          });
+
+        const borrowersContainer = document.getElementById('borrowersList');
+        if (filtered.length === 0) {
+          const isEmptyAll = loans.length === 0;
+          borrowersContainer.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">
+              <p class="text-sm font-medium text-slate-500">${isEmptyAll ? 'ยังไม่มีข้อมูลลูกหนี้ในระบบ' : 'ไม่พบรายการลูกหนี้ที่ตรงกับเงื่อนไข'}</p>
+              ${isEmptyAll ? '<button type="button" data-jump-add="1" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition">+ บันทึกรายการกู้ใหม่</button>' : ''}
+            </div>
+          `;
+        } else {
+          borrowersContainer.innerHTML = filtered.map(l => {
+            const meta = getStatusMeta(l.status, l.daysLeft);
+            return `
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-2xs">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <h3 class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(l.name)}</h3>
+                      <span class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full border ${meta.badge}">${meta.label}</span>
+                      ${l.renewCount > 0 ? `<span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">ต่อดอก ${l.renewCount} ครั้ง</span>` : ''}
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                      ${l.phone ? `${escapeHtml(l.phone)} • ` : ''}สัญญา ${l.termDays} วัน (ดอกเบี้ย ${l.interestRate}%)
+                    </p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <p class="text-[11px] text-slate-400">คงเหลือรอบนี้</p>
+                    <p class="text-base sm:text-lg font-bold tabular-nums ${l.remaining > 0 ? 'text-slate-900' : 'text-emerald-600'}">${formatTHB(l.remaining)}</p>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 text-xs bg-slate-50 rounded-xl p-2.5">
+                  <div>
+                    <span class="text-slate-400 block text-[11px]">เงินต้น / ดอกเบี้ย</span>
+                    <span class="font-semibold tabular-nums text-slate-700">${formatTHB(l.principal)} + ${formatTHB(l.interest)}</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block text-[11px]">ชำระแล้วรวม</span>
+                    <span class="font-semibold tabular-nums text-emerald-600">${formatTHB(l.paid + l.totalInterestPaid)}</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block text-[11px]">ครบกำหนด</span>
+                    <span class="font-semibold text-slate-700">${formatThaiDate(l.dueDate)}</span>
+                  </div>
+                </div>
+
+                ${l.note ? `<p class="text-xs text-slate-500 italic">หมายเหตุ: ${escapeHtml(l.note)}</p>` : ''}
+
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 flex-wrap">
+                  <span class="text-xs font-medium ${l.status === 'overdue' ? 'text-rose-600' : l.status === 'due_soon' ? 'text-amber-600' : 'text-slate-500'}">
+                    ${meta.timeText}
+                  </span>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    ${l.remaining > 0 ? `
+                      <button type="button" data-copy-reminder="${l.id}" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                        คัดลอกเตือน
+                      </button>
+                      <button type="button" data-open-renew="${l.id}" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition">
+                        ต่อดอก
+                      </button>
+                    ` : ''}
+                    <button type="button" data-open-modal="${l.id}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                      จัดการ / ชำระ
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Alerts View
+        document.getElementById('alertsCountText').textContent = `${alertCount} รายการ`;
+        const alertsContainer = document.getElementById('alertsList');
+        if (alertItems.length === 0) {
+          alertsContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">ไม่มีรายการแจ้งเตือนล่วงหน้าหรือเกินกำหนดในขณะนี้</p>`;
+        } else {
+          alertsContainer.innerHTML = alertItems.map(l => {
+            const meta = getStatusMeta(l.status, l.daysLeft);
+            return `
+              <div class="p-3.5 rounded-2xl border ${l.status === 'overdue' ? 'bg-rose-50/50 border-rose-200' : 'bg-amber-50/50 border-amber-200'} space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-sm font-bold text-slate-900">${escapeHtml(l.name)}</span>
+                      <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full border ${meta.badge}">${meta.label}</span>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-0.5">${meta.timeText} • ครบกำหนด ${formatThaiDate(l.dueDate)}</p>
+                  </div>
+                  <p class="text-base font-bold tabular-nums text-slate-900">${formatTHB(l.remaining)}</p>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" data-copy-reminder="${l.id}" class="py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                    คัดลอกเตือน
+                  </button>
+                  <button type="button" data-open-renew="${l.id}" class="py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition">
+                    ต่อดอก
+                  </button>
+                  <button type="button" data-open-modal="${l.id}" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition">
+                    รับชำระ
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Lead Days Buttons
+        document.querySelectorAll('.lead-btn').forEach(btn => {
+          const active = Number(btn.dataset.lead) === settings.leadDays;
+          btn.className = active
+            ? 'lead-btn px-3 py-1.5 rounded-xl text-xs font-semibold border bg-emerald-600 text-white border-emerald-600 transition'
+            : 'lead-btn px-3 py-1.5 rounded-xl text-xs font-semibold border bg-white text-slate-600 border-slate-200 hover:bg-slate-50 transition';
+        });
+
+        if (window.lucide) {
+          lucide.createIcons();
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, s => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[s]));
+      }
+
+      // Add Form Preview
+      function updateAddPreview() {
+        const principal = Number(document.getElementById('inputPrincipal').value) || 0;
+        const rate = Number(document.getElementById('inputRate').value) || 0;
+        const startDate = document.getElementById('inputStartDate').value || TODAY;
+        const termDays = getSelectedAddTermDays();
+        const interest = Math.round(principal * (rate / 100));
+        const total = principal + interest;
+        const dueDate = addDaysYMD(startDate, termDays);
+        const alertDate = addDaysYMD(dueDate, -settings.leadDays);
+
+        document.getElementById('previewPrincipal').textContent = formatTHB(principal);
+        document.getElementById('previewRateLabel').textContent = rate;
+        document.getElementById('previewInterest').textContent = formatTHB(interest);
+        document.getElementById('previewTotal').textContent = formatTHB(total);
+        document.getElementById('previewDueDate').textContent = formatThaiDate(dueDate);
+        document.getElementById('previewAlertDate').textContent = formatThaiDate(alertDate);
+        document.getElementById('previewLeadDays').textContent = settings.leadDays;
+        document.getElementById('customTermWrap').classList.toggle('hidden', selectedTermMode !== 'custom');
+
+        document.querySelectorAll('.term-btn').forEach(btn => {
+          const active = btn.dataset.term === selectedTermMode;
+          btn.className = active
+            ? 'term-btn py-2.5 rounded-xl border text-sm font-bold bg-emerald-600 text-white border-emerald-600 transition'
+            : 'term-btn py-2.5 rounded-xl border text-sm font-semibold bg-white text-slate-700 border-slate-200 hover:bg-slate-50 transition';
+        });
+      }
+
+      // Event Listeners
+      function bindEvents() {
+        document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.getElementById('headerBellBtn').addEventListener('click', () => switchTab('alerts'));
+        document.getElementById('bannerViewAlertsBtn').addEventListener('click', () => switchTab('alerts'));
+        document.getElementById('quickAddFromDashBtn').addEventListener('click', () => switchTab('add'));
+        document.getElementById('borrowersAddBtn').addEventListener('click', () => switchTab('add'));
+        document.getElementById('dashSeeAllBorrowersBtn').addEventListener('click', () => {
+          currentFilter = 'all';
+          switchTab('borrowers');
+          renderAll();
+        });
+
+        document.querySelectorAll('[data-filter-jump]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentFilter = btn.dataset.filterJump;
+            switchTab('borrowers');
+            renderAll();
+          });
+        });
+
+        document.querySelectorAll('.filter-pill').forEach(pill => {
+          pill.addEventListener('click', () => {
+            currentFilter = pill.dataset.filter;
+            renderAll();
+          });
+        });
+
+        document.getElementById('searchInput').addEventListener('input', e => {
+          searchQuery = e.target.value;
+          renderAll();
+        });
+
+        // Delegated clicks for borrower cards & alerts
+        document.addEventListener('click', e => {
+          if (e.target.closest('[data-jump-add]')) {
+            switchTab('add');
+            return;
+          }
+          const renewBtn = e.target.closest('[data-open-renew]');
+          if (renewBtn) {
+            openLoanModal(renewBtn.dataset.openRenew, 'renew');
+            return;
+          }
+          const modalBtn = e.target.closest('[data-open-modal]');
+          if (modalBtn) {
+            openLoanModal(modalBtn.dataset.openModal, 'pay');
+            return;
+          }
+          const copyBtn = e.target.closest('[data-copy-reminder]');
+          if (copyBtn) {
+            copyReminder(copyBtn.dataset.copyReminder);
+          }
+        });
+
+        // Add Form Controls
+        document.querySelectorAll('.amount-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            document.getElementById('inputPrincipal').value = chip.dataset.amount;
+            updateAddPreview();
+          });
+        });
+
+        document.querySelectorAll('.term-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedTermMode = btn.dataset.term;
+            updateAddPreview();
+          });
+        });
+
+        document.getElementById('resetRate20Btn').addEventListener('click', () => {
+          document.getElementById('inputRate').value = 20;
+          updateAddPreview();
+        });
+
+        ['inputPrincipal', 'inputRate', 'inputStartDate', 'inputCustomTerm'].forEach(id => {
+          document.getElementById(id).addEventListener('input', updateAddPreview);
+        });
+
+        document.getElementById('addLoanForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const name = document.getElementById('inputName').value.trim();
+          const phone = document.getElementById('inputPhone').value.trim();
+          const principal = Number(document.getElementById('inputPrincipal').value) || 0;
+          const interestRate = Number(document.getElementById('inputRate').value) || 0;
+          const startDate = document.getElementById('inputStartDate').value || TODAY;
+          const note = document.getElementById('inputNote').value.trim();
+          const termDays = getSelectedAddTermDays();
+
+          if (!name || principal <= 0) {
+            showToast('กรุณากรอกชื่อและยอดเงินต้นให้ถูกต้อง');
+            return;
+          }
+
+          const dueDate = addDaysYMD(startDate, termDays);
+          loans.unshift({
+            id: 'ln-' + Date.now(),
+            name,
+            phone,
+            principal,
+            interestRate,
+            termDays,
+            startDate,
+            dueDate,
+            paidAmount: 0,
+            totalInterestPaid: 0,
+            renewCount: 0,
+            manualStatus: 'auto',
+            note,
+            history: []
+          });
+
+          saveState();
+          document.getElementById('addLoanForm').reset();
+          document.getElementById('inputPrincipal').value = 5000;
+          document.getElementById('inputRate').value = 20;
+          document.getElementById('inputStartDate').value = TODAY;
+          selectedTermMode = '7';
+          updateAddPreview();
+          renderAll();
+          switchTab('dashboard');
+          showToast(`บันทึกรายการของ ${name} เรียบร้อยแล้ว`);
+        });
+
+        // Modal Tabs & Close
+        document.querySelectorAll('.modal-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchModalTab(btn.dataset.modalTab));
+        });
+
+        document.getElementById('closeModalBtn').addEventListener('click', closeLoanModal);
+        document.getElementById('actionModal').addEventListener('click', e => {
+          if (e.target.id === 'actionModal') closeLoanModal();
+        });
+
+        // Modal TAB 1: Pay
+        document.getElementById('modalPayFullBtn').addEventListener('click', () => {
+          const raw = loans.find(l => l.id === activeModalLoanId);
+          if (!raw) return;
+          const c = computeLoan(raw);
+          document.getElementById('modalPayAmount').value = c.remaining;
+          document.getElementById('modalManualStatus').value = 'paid';
+        });
+
+        document.getElementById('modalSavePayBtn').addEventListener('click', () => {
+          const idx = loans.findIndex(l => l.id === activeModalLoanId);
+          if (idx === -1) return;
+          const payAdd = Math.max(0, Number(document.getElementById('modalPayAmount').value) || 0);
+          const manualStatus = document.getElementById('modalManualStatus').value;
+
+          if (payAdd > 0) {
+            loans[idx].paidAmount = (Number(loans[idx].paidAmount) || 0) + payAdd;
+            loans[idx].history = Array.isArray(loans[idx].history) ? loans[idx].history : [];
+            loans[idx].history.push({
+              date: TODAY,
+              type: 'pay',
+              amount: payAdd,
+              note: manualStatus === 'paid' ? 'ปิดยอดทั้งหมด' : 'รับชำระเงิน'
+            });
+          }
+          loans[idx].manualStatus = manualStatus;
+
+          saveState();
+          closeLoanModal();
+          renderAll();
+          showToast('บันทึกการรับชำระเรียบร้อยแล้ว');
+        });
+
+        // Modal TAB 2: Renew (ต่อดอก)
+        document.querySelectorAll('.renew-term-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            renewTermMode = btn.dataset.renewTerm;
+            updateRenewPreview();
+          });
+        });
+
+        ['renewStartDate', 'renewCustomTerm'].forEach(id => {
+          document.getElementById(id).addEventListener('input', updateRenewPreview);
+        });
+
+        document.getElementById('modalConfirmRenewBtn').addEventListener('click', () => {
+          const idx = loans.findIndex(l => l.id === activeModalLoanId);
+          if (idx === -1) return;
+
+          const interestPaid = Math.max(0, Number(document.getElementById('renewInterestPaid').value) || 0);
+          const newStart = document.getElementById('renewStartDate').value || TODAY;
+          const newTermDays = getSelectedRenewTermDays();
+          const newDue = addDaysYMD(newStart, newTermDays);
+
+          loans[idx].totalInterestPaid = (Number(loans[idx].totalInterestPaid) || 0) + interestPaid;
+          loans[idx].renewCount = (Number(loans[idx].renewCount) || 0) + 1;
+          loans[idx].startDate = newStart;
+          loans[idx].termDays = newTermDays;
+          loans[idx].dueDate = newDue;
+          loans[idx].paidAmount = 0; // Reset balance for new cycle
+          loans[idx].manualStatus = 'auto';
+          loans[idx].history = Array.isArray(loans[idx].history) ? loans[idx].history : [];
+          loans[idx].history.push({
+            date: newStart,
+            type: 'renew',
+            amount: interestPaid,
+            note: `ต่อดอกเริ่มรอบใหม่ ${newTermDays} วัน`
+          });
+
+          saveState();
+          closeLoanModal();
+          renderAll();
+          showToast(`ต่อดอกเรียบร้อย! นับรอบใหม่ครบกำหนด ${formatThaiDate(newDue)}`);
+        });
+
+        // Modal TAB 3: Edit Loan
+        document.getElementById('editStartDate').addEventListener('change', () => {
+          const s = document.getElementById('editStartDate').value;
+          const d = Math.max(1, Number(document.getElementById('editTermDays').value) || 7);
+          if (s) document.getElementById('editDueDate').value = addDaysYMD(s, d);
+        });
+
+        document.getElementById('editTermDays').addEventListener('input', () => {
+          const s = document.getElementById('editStartDate').value;
+          const d = Math.max(1, Number(document.getElementById('editTermDays').value) || 7);
+          if (s) document.getElementById('editDueDate').value = addDaysYMD(s, d);
+        });
+
+        document.getElementById('modalSaveEditBtn').addEventListener('click', () => {
+          const idx = loans.findIndex(l => l.id === activeModalLoanId);
+          if (idx === -1) return;
+
+          const name = document.getElementById('editName').value.trim();
+          const principal = Math.max(0, Number(document.getElementById('editPrincipal').value) || 0);
+          if (!name || principal <= 0) {
+            showToast('กรุณาระบุชื่อและเงินต้นให้ถูกต้อง');
+            return;
+          }
+
+          loans[idx].name = name;
+          loans[idx].phone = document.getElementById('editPhone').value.trim();
+          loans[idx].principal = principal;
+          loans[idx].interestRate = Math.max(0, Number(document.getElementById('editRate').value) || 0);
+          loans[idx].termDays = Math.max(1, Number(document.getElementById('editTermDays').value) || 7);
+          loans[idx].startDate = document.getElementById('editStartDate').value || loans[idx].startDate;
+          loans[idx].dueDate = document.getElementById('editDueDate').value || loans[idx].dueDate;
+          loans[idx].note = document.getElementById('editNote').value.trim();
+
+          saveState();
+          closeLoanModal();
+          renderAll();
+          showToast('แก้ไขข้อมูลสัญญาเรียบร้อยแล้ว');
+        });
+
+        document.getElementById('modalDeleteBtn').addEventListener('click', () => {
+          if (!activeModalLoanId) return;
+          loans = loans.filter(l => l.id !== activeModalLoanId);
+          saveState();
+          closeLoanModal();
+          renderAll();
+          showToast('ลบรายการเรียบร้อยแล้ว');
+        });
+
+        // Settings & Backup
+        document.querySelectorAll('.lead-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            settings.leadDays = Number(btn.dataset.lead);
+            saveState();
+            updateAddPreview();
+            renderAll();
+            showToast(`ตั้งค่าแจ้งเตือนล่วงหน้า ${settings.leadDays} วันแล้ว`);
+          });
+        });
+
+        document.getElementById('enableBrowserNotifBtn').addEventListener('click', () => {
+          const alertCount = loans.map(computeLoan).filter(l => l.status === 'due_soon' || l.status === 'overdue').length;
+          if ('Notification' in window && Notification.permission !== 'denied') {
+            Notification.requestPermission().then(perm => {
+              if (perm === 'granted') {
+                new Notification('ระบบจัดการเงินกู้', {
+                  body: alertCount > 0 ? `มี ${alertCount} รายการใกล้ครบกำหนดหรือเกินกำหนด` : 'ยังไม่มีรายการครบกำหนดในตอนนี้'
+                });
+                showToast('ส่งการแจ้งเตือนทดสอบแล้ว');
+              } else {
+                showToast(`แจ้งเตือนในแอป: มี ${alertCount} รายการต้องติดตาม`);
+              }
+            }).catch(() => showToast(`แจ้งเตือนในแอป: มี ${alertCount} รายการต้องติดตาม`));
+          } else {
+            showToast(`แจ้งเตือนในแอป: มี ${alertCount} รายการต้องติดตาม`);
+          }
+        });
+
+        document.getElementById('exportDataBtn').addEventListener('click', () => {
+          const payload = JSON.stringify({ loans, settings, exportedAt: new Date().toISOString() }, null, 2);
+          const blob = new Blob([payload], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `loan-backup-${TODAY}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('ดาวน์โหลดไฟล์สำรองข้อมูลแล้ว');
+        });
+
+        document.getElementById('importDataInput').addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result || '{}'));
+              if (Array.isArray(parsed.loans)) {
+                loans = parsed.loans.map(normalizeLoan);
+                if (parsed.settings && typeof parsed.settings.leadDays === 'number') {
+                  settings.leadDays = parsed.settings.leadDays;
+                }
+                saveState();
+                updateAddPreview();
+                renderAll();
+                showToast(`นำเข้าข้อมูลสำเร็จ (${loans.length} รายการ)`);
+              } else {
+                showToast('รูปแบบไฟล์ไม่ถูกต้อง');
+              }
+            } catch {
+              showToast('ไม่สามารถอ่านไฟล์สำรองได้');
+            }
+            e.target.value = '';
+          };
+          reader.readAsText(file);
+        });
+
+        document.getElementById('clearAllDataBtn').addEventListener('click', () => {
+          document.getElementById('confirmClearModal').classList.remove('hidden');
+        });
+
+        document.getElementById('cancelClearBtn').addEventListener('click', () => {
+          document.getElementById('confirmClearModal').classList.add('hidden');
+        });
+
+        document.getElementById('confirmClearModal').addEventListener('click', e => {
+          if (e.target.id === 'confirmClearModal') {
+            document.getElementById('confirmClearModal').classList.add('hidden');
+          }
+        });
+
+        document.getElementById('confirmClearBtn').addEventListener('click', () => {
+          loans = [];
+          saveState();
+          document.getElementById('confirmClearModal').classList.add('hidden');
+          updateAddPreview();
+          renderAll();
+          showToast('ล้างข้อมูลทั้งหมดเรียบร้อยแล้ว');
+        });
+      }
+
+      // Init
+      loadState();
+      document.getElementById('todayDateLabel').textContent = `วันนี้ ${formatThaiDate(TODAY)}`;
+      document.getElementById('inputStartDate').value = TODAY;
+      bindEvents();
+      updateAddPreview();
+      switchTab('dashboard');
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
